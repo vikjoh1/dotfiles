@@ -9,12 +9,17 @@ menu() {
 }
 
 status() {
+  set -o pipefail
   raw="$(kubectl get pods -A -o json 2>/dev/null || echo '{"items":[]}')"
 
   count="$(jq -r '.items | length' <<<"$raw" 2>/dev/null || echo 0)"
-  tooltip="$(jq -r '[.items[]? | "\(.metadata.namespace)/\(.metadata.name) - \(.status.phase // "Unknown")"] | join("\n")' \
-             <<<"$raw" 2>/dev/null || echo "")"
-  [[ -z "$tooltip" ]] && tooltip="No pods"
+  if ! tooltip="$(kubectl get services -A -o json 2>/dev/null | jq -r '
+    [.items[].metadata | "\(.namespace)/\(.name)"] | sort | join("\n")
+  ')"; then
+    tooltip="Unable to list services"
+  elif [[ -z "$tooltip" ]]; then
+    tooltip="No services"
+  fi
 
   jq -nc --arg c "$count" --arg t "$tooltip" \
     '{text: (" " + $c), tooltip: $t}'
