@@ -12,7 +12,7 @@ status() {
   raw="$(kubectl get pods -A -o json 2>/dev/null || echo '{"items":[]}')"
 
   count="$(jq -r '.items | length' <<<"$raw" 2>/dev/null || echo 0)"
-  tooltip="$(jq -r '[.items[]? | "\(.metadata.name | split("-")[0]) - \(.status.phase // "Unknown")"] | join("\n")' \
+  tooltip="$(jq -r '[.items[]? | "\(.metadata.namespace)/\(.metadata.name) - \(.status.phase // "Unknown")"] | join("\n")' \
              <<<"$raw" 2>/dev/null || echo "")"
   [[ -z "$tooltip" ]] && tooltip="No pods"
 
